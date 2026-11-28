@@ -1,0 +1,67 @@
+import numpy as np
+
+class OMMP:
+    """THE OMMP class will be used to reduce the size of A in case we have many vectors with close similarity in support
+    The simple OMP algorithm will thenn be applied on the vectors individually with this reduced A."""
+    def __init__(self,A,B,eps_0,support_size):
+        self.A = A
+        self.B = B
+        self.eps_0 = eps_0
+        self.atom_norms = np.linalg.norm(self.A, axis=0).reshape(-1,1)
+        self.support_size = support_size
+        self.correlation = None
+        self.A_s = None
+        self.iterations = 0
+        self.residuals = B
+        self.num_vectors = B.shape[1] ### Number of measurement vectors
+        self.num_of_atoms = A.shape[1] ### Number of atoms
+        self.S = set()
+        self.X_S = None
+    
+    def _Sweep_(self):
+        """Compute the correlation between the atoms and the residuals"""
+        self.correlation = np.abs(np.dot(self.A.T, self.residuals) / self.atom_norms)
+        for i in self.S:
+            self.correlation[i] = 0
+
+    def _Update_Potential_Support_(self):
+        """For each column of correlation, take the argmax and add it to the support"""
+        for i in range(self.num_vectors):
+            j = int(np.argmax(self.correlation[:, i]))
+            if self.correlation[j][i] > 0:
+                self.S.add(j)
+    
+    def _Compute_Residuals_(self):
+        self.A_s = self.A[:, list(self.S)]
+        self.X_S = np.linalg.lstsq(self.A_s, self.B)[0]
+
+    def _Update_Residuals_(self):
+        self.A_s = self.A[:, list(self.S)]
+        self.residuals = self.B - np.dot(self.A_s, self.X_S)
+
+    def Run(self):
+        ###While the norm of a column of residuals is not inferior to eps_0, continue the algorithm
+        while (np.linalg.norm(self.residuals, axis=0).max() > self.eps_0) and (len(self.S) < self.support_size):
+            self._Sweep_()
+            self._Update_Potential_Support_()
+            self._Compute_Residuals_()
+            self._Update_Residuals_()
+            ## Clean residuals that are below eps_0
+            for i in range(self.residuals.shape[1]):
+                ### If the norm of the residual is below eps_0, set it to zero
+                if np.linalg.norm(self.residuals[:, i]) < self.eps_0:
+                    self.residuals[:, i] = 0
+            self.iterations += 1
+        X = np.zeros((self.A.shape[1], self.B.shape[1]))
+        X[list(self.S), :] = self.X_S
+        return X
+    ###anna's archive
+    ###sci hub
+    
+    def Get_Support(self):
+        """Get the selected support set"""
+        return list(self.S)
+    
+    def Get_Iterations(self):
+        """Get the number of iterations performed"""
+        return self.iterations
