@@ -1,5 +1,16 @@
-venv/
+# Build output
 build/
-cmake-build-debug/
-ctypes/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+
+# Editors and logs
+.vscode/
+.idea/
+*.log
+nohup.out
 temp/

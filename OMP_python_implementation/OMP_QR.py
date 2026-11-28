@@ -26,15 +26,16 @@ class OMP_QR_1:
         self.q = None
 
     def _Sweep_(self):
-        #TODO: mettre a jour la correlation toutes les 5/10 itérations a partir du résidu
         """Compute or update correlations (inner products) using Eq. (19)."""
+        # TODO: recompute the correlation from the explicit residual every 5-10 iterations
+        # to limit the round-off drift of the incremental update.
         # Precompute atom norms (assuming columns are not normalized)
         if self.k == 0:
             # Initial computation: I_0(n) = <b, φ_n> / ||φ_n||
             self.correlation = np.dot(self.A.T, self.b) / self.atom_norms
         else:
             # Update correlations: I_k(n) = I_{k-1}(n) - <b, q_k> * <q_k, φ_n> / ||φ_n||
-            uq = float(np.dot(self.q.T, self.b))
+            uq = np.dot(self.q.T, self.b).item()
             qA = np.dot(self.A.T, self.q)
             self.correlation = self.correlation - uq * qA / self.atom_norms
         # Zero out already selected atoms
@@ -73,7 +74,7 @@ class OMP_QR_1:
 
     def _Update_Residual_(self):
         """Update the residual r"""
-        qTb = float(np.dot(self.q.T, self.b))
+        qTb = np.dot(self.q.T, self.b).item()
         self.r_energy = self.r_energy - qTb * qTb
 
     def _Compute_Solution_(self):
@@ -175,7 +176,7 @@ class OMP_QR_2:
 
     def _Update_Residual_(self):
         """Update the residual r"""
-        self.r_energy = float(np.dot(self.b.T, self.b) - np.dot(self.y.T, self.y))
+        self.r_energy = (np.dot(self.b.T, self.b) - np.dot(self.y.T, self.y)).item()
 
 
     def Run(self):

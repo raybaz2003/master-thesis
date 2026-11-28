@@ -69,8 +69,10 @@ class MMVResult(ct.Structure):
 DOUBLE_PTR = ct.POINTER(ct.c_double)
 
 
-# If your sliding-window .cu exports another function name, add it here.
+# sliding_windows_hybrid.cu exports the same entry point as OMMPMMV_QR_cuda.cu;
+# the other names are kept as fallbacks for older builds.
 SLIDING_FUNCTION_CANDIDATES = [
+    "ommpmmv_qr_cuda_function",
     "sliding_windows_hybrid_function",
     "sliding_window_hybrid_function",
     "sliding_windows_function",

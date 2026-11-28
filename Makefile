@@ -9,13 +9,12 @@
 #   make              # build CPU + CUDA shared libraries into ./build
 #   make cpu          # build only CPU C shared libraries
 #   make cuda         # build only CUDA shared libraries
-#   make hybrid       # build only the sliding-window hybrid CUDA shared library
+#   make hybrid       # build only the sliding-window CUDA variant (libsliding_windows_hybrid.so)
 #   make list         # show sources and outputs
 #   make clean
 #
-# Python ctypes example from a script inside benchmarks/:
-#   lib = ctypes.CDLL("../build/libOMPMMV.so")
-#   lib = ctypes.CDLL("../build/libOMPMMV_cuda.so")
+# The benchmarks and tests load the libraries with ctypes from ./build
+# (benchmark scripts accept --ctypes-dir to point elsewhere).
 
 SHELL := /bin/bash
 
@@ -102,6 +101,8 @@ cpu: dirs check-c-sources $(C_LIBS)
 
 cuda: dirs check-cuda-sources $(CUDA_LIBS)
 
+hybrid: dirs $(BUILD_DIR)/libsliding_windows_hybrid.so
+
 dirs:
 	@mkdir -p $(BUILD_DIR)
 
@@ -119,10 +120,6 @@ $(BUILD_DIR)/lib%.so: $(C_IMPL_DIR)/%.c $(CPU_COMMON_HEADER) | dirs
 
 # CUDA .cu -> shared object in build/
 $(BUILD_DIR)/lib%.so: $(CUDA_IMPL_DIR)/%.cu $(CUDA_COMMON_HEADER) | dirs
-	$(NVCC) $(NVCCFLAGS) $(CUDA_ARCH) $(COMMON_INCLUDES) -o $@ $< $(CUDA_LIBS_LINK)
-
-# Hybrid sliding-window CUDA implementation
-$(BUILD_DIR)/libsliding_windows.so: $(CUDA_IMPL_DIR)/sliding_windows.cu | dirs
 	$(NVCC) $(NVCCFLAGS) $(CUDA_ARCH) $(COMMON_INCLUDES) -o $@ $< $(CUDA_LIBS_LINK)
 
 # -----------------------------------------------------------------------------

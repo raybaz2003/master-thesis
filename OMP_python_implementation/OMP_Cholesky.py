@@ -36,7 +36,7 @@ class OMP_CHOL_1:
             self.L = np.array(np.sqrt(np.dot(phi.T, phi)))
         else:
             v = np.linalg.solve(self.L, np.dot(self.A_S.T, phi))
-            norm = math.sqrt(np.dot(phi.T, phi) - np.dot(v.T, v))
+            norm = math.sqrt((np.dot(phi.T, phi) - np.dot(v.T, v)).item())
             L_top_rows = np.hstack((self.L, np.zeros((self.k, 1))))
             L_low_row = np.append(v.flatten(), norm)
             self.L = np.vstack((L_top_rows, L_low_row))
@@ -82,7 +82,7 @@ class OMP_CHOL_2:
         self.support_size = support_size
         self.shape = A.shape
         self.A_S = None
-        self.r_energy = float(np.dot(b.T, b))
+        self.r_energy = np.dot(b.T, b).item()
         self.k = 0
         self.L = 0
         self.atom_norms = np.linalg.norm(self.A, axis=0).reshape(-1,1)
@@ -126,7 +126,7 @@ class OMP_CHOL_2:
             self.L = np.array(np.sqrt(np.dot(phi.T, phi)))
         else:
             v = np.linalg.solve(self.L, np.dot(self.A_S.T, phi))
-            norm = math.sqrt(np.dot(phi.T, phi) - np.dot(v.T, v))
+            norm = math.sqrt((np.dot(phi.T, phi) - np.dot(v.T, v)).item())
             L_top_rows = np.hstack((self.L, np.zeros((self.k, 1))))
             L_low_row = np.append(v.flatten(), norm)
             self.L = np.vstack((L_top_rows, L_low_row))
@@ -140,7 +140,7 @@ class OMP_CHOL_2:
 
     def _Update_Residual_(self):
         """Update the residual r"""
-        self.r_energy = float(np.dot(self.b.T, self.b) - np.dot(self.y.T, self.y))
+        self.r_energy = (np.dot(self.b.T, self.b) - np.dot(self.y.T, self.y)).item()
 
     def Run(self):
         """Run the OMP algorithm until the stopping criterion is met"""

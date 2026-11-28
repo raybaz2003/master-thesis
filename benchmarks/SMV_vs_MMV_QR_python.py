@@ -467,12 +467,12 @@ def compare_smv_vs_mmv_qr_python(
     # -------------------------------------------------------------------------
     csv_path = os.path.join(out_dir, f"smv_vs_mmv_qr_results_L{num_vectors}.csv")
     with open(csv_path, "w", encoding="utf-8") as f:
-        f.write("k,method,median_time,recovery_rate,speedup_over_scaled_smv_qr\\n")
+        f.write("k,method,median_time,recovery_rate,speedup_over_scaled_smv_qr\n")
         for i, k in enumerate(sparsity_levels):
             for name in method_order:
                 f.write(
                     f"{k},{name},{median_times[name][i]},"
-                    f"{recovery_rates[name][i]},{speedups[name][i]}\\n"
+                    f"{recovery_rates[name][i]},{speedups[name][i]}\n"
                 )
 
     print("Saved:")

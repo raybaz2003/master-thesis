@@ -1,19 +1,24 @@
 import numpy as np
-import random
 
 class OMP_MIL:
-    """Orthogonal Matching Pursuit Algorithm"""
+    """OMP using the matrix inversion lemma (MIL) to update the solution.
+
+    A biorthogonal basis Psi of the selected atoms is updated at every iteration, so the
+    least-squares solution, the residual energy and the correlations are all updated
+    incrementally. Correlations are kept un-normalised (A^T r) for the update formulas
+    and divided by the atom norms only when selecting the next atom."""
     def __init__(self,A,b,eps_0,support_size):
         self.A = A
         self.b = b
         self.eps_0_squared = eps_0**2
         self.support_size = support_size
-        self.r_energy = np.dot(self.b.T,self.b)
+        self.r_energy = np.dot(self.b.T,self.b).item()
         self.A_S = []
         self.atom_norms = np.linalg.norm(self.A, axis=0).reshape(-1,1)
-        self.initial_correlation = np.dot(self.A.T,self.b) / self.atom_norms
-        self.grammian = np.dot(self.A.T,self.A) / self.atom_norms
-        self.correlation = self.initial_correlation
+        # Un-normalised inner products: I_0 = A^T u and the Gram matrix A^T A
+        self.initial_correlation = np.dot(self.A.T,self.b)
+        self.grammian = np.dot(self.A.T,self.A)
+        self.correlation = self.initial_correlation.copy()
         self.Lambda = 0
         self.BB = None
         self.h = None
@@ -25,8 +30,10 @@ class OMP_MIL:
         self.shape = A.shape
     
     def _Update_Support_(self):
-        """Update the support set with the index of the atom with the highest correlation"""
-        self.j = int(np.argmax(np.abs(self.correlation)))
+        """Update the support set with the index of the atom with the highest normalised correlation"""
+        scores = np.abs(self.correlation) / self.atom_norms
+        scores[self.S] = 0  # never select an atom twice
+        self.j = int(np.argmax(scores))
         self.S.append(self.j)
 
     def _Update_Biorthogonal_Basis_(self):
@@ -34,7 +41,7 @@ class OMP_MIL:
         if (self.k == 0):
             # Ψ(k) = Φ(k) . (Φ(k)^T . Φ(k))^(-1)
             temp = np.dot(phi.T,phi)
-            inv = 1 /float(temp)
+            inv = 1.0 / np.asarray(temp).item()
             self.BB = inv * phi
         else:
             # h = Ψ(k-1)^T .  phi(nk)
@@ -42,7 +49,7 @@ class OMP_MIL:
             # λ^(-1) = ||phi(nk)||^2 - ||Φ(k-1) . h||
             temp = np.dot(self.A_S,self.h)
             reverse_lambda = np.dot(phi.T,phi) - np.dot(temp.T,temp)
-            self.Lambda = 1 / reverse_lambda
+            self.Lambda = 1.0 / reverse_lambda.item()
             # λ*v = λ*(phi(nk) - Φ(k-1) . h)
             v_normalised = self.Lambda*(phi - temp)
             # Ψ(k) = [Ψ(k-1) - (λ*v) . h^T | λ*v]
@@ -67,7 +74,7 @@ class OMP_MIL:
             # ||r(k)||^2 = ||u - Φ(k) . x(k)||^2
             self._Update_Provisional_Solution_()
             r = self.b - np.dot(self.A_S,self.x_s)
-            self.r_energy = np.dot(r.T,r)
+            self.r_energy = np.dot(r.T,r).item()
         else:
             # ||r(k)||^2 = ||r(k-1)||^2 + Δ^2 / λ - 2 * Δ * I_k-1(nk)
             self.r_energy = self.r_energy + self.delta**2 / self.Lambda - 2 * self.delta * self.correlation[self.j,0]
@@ -75,15 +82,14 @@ class OMP_MIL:
     def _Sweep_(self):
         """Compute correlations between atoms and residual"""
         if self.k==0:
-            # I(k) = (Φ^T . r(k)) / ||Φ||
+            # I(k) = Φ^T . r(k)
             r = self.b - np.dot(self.A_S,self.x_s)
-            self.correlation = np.dot(self.A.T,r) / self.atom_norms
+            self.correlation = np.dot(self.A.T,r)
         else:
             # I(k) = I(k-1) - Δ * Γ_nk + Δ * Γ(n1,n2,...,nk-1) . h
             previous_S = self.S[:-1]
             temp = self.delta * np.dot(self.grammian[:,previous_S],self.h)
             self.correlation = self.correlation - self.delta * self.grammian[:,self.j].reshape(-1,1) + temp
-        self.correlation[self.S] = 0  # Zero out correlations for already selected atoms
 
     def Run(self):
         """Run the OMP algorithm until the stopping criterion is met"""

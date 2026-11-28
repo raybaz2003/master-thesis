@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cpu:
+    name: C libraries + tests (OpenBLAS / LAPACKE)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenBLAS and LAPACKE
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapacke-dev
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt pytest
+
+      - name: Build the C shared libraries
+        run: make cpu
+
+      - name: Tests (Python reference + C libraries vs Python)
+        run: python -m pytest -v
+
+  cuda:
+    name: CUDA compile check (no GPU on CI)
+    runs-on: ubuntu-24.04
+    container: nvidia/cuda:12.4.1-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install make
+        run: apt-get update && apt-get install -y --no-install-recommends make
+
+      - name: Build all CUDA shared libraries
+        run: make cuda hybrid CUDA_ARCH="-gencode arch=compute_61,code=sm_61 -gencode arch=compute_86,code=sm_86"
