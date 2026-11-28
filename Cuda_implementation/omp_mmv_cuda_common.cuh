@@ -90,13 +90,13 @@ __global__ void mmv_update_energy_last_q_kernel(double* energy, const double* qT
     energy[col] = e > 0.0 ? e : 0.0;
 }
 
-static double host_max_sqrt_energy(const double* energy, int L) {
+static inline double host_max_sqrt_energy(const double* energy, int L) {
     double maxe = 0.0;
     for (int i = 0; i < L; ++i) if (energy[i] > maxe) maxe = energy[i];
     return sqrt(maxe);
 }
 
-static double host_max_residual_norm(const double* R, int m, int L) {
+static inline double host_max_residual_norm(const double* R, int m, int L) {
     double maxn = 0.0;
     for (int c = 0; c < L; ++c) {
         double s = 0.0;
@@ -110,7 +110,8 @@ static double host_max_residual_norm(const double* R, int m, int L) {
     return maxn;
 }
 
-static int cuda_build_A_S(cublasHandle_t handle, const double* A_d, int m, const int* support_h, int k, double* A_S_d) {
+static inline int cuda_build_A_S(cublasHandle_t handle, const double* A_d, int m, const int* support_h, int k, double* A_S_d) {
+    (void)handle;  // kept for a uniform helper signature
     for (int j = 0; j < k; ++j) {
         cudaError_t err = cudaMemcpy(A_S_d + (size_t)j * m, A_d + (size_t)support_h[j] * m,
                                      (size_t)m * sizeof(double), cudaMemcpyDeviceToDevice);
@@ -119,7 +120,7 @@ static int cuda_build_A_S(cublasHandle_t handle, const double* A_d, int m, const
     return 0;
 }
 
-static int cuda_solve_lstsq_multi_rhs(cusolverDnHandle_t solver, cublasHandle_t cublas,
+static inline int cuda_solve_lstsq_multi_rhs(cusolverDnHandle_t solver, cublasHandle_t cublas,
                                       const double* A_S_d, const double* B_d,
                                       int m, int k, int L, double* X_S_d) {
     if (k <= 0) return 0;
@@ -164,7 +165,7 @@ fail:
     return -1;
 }
 
-static int cuda_qr_add_atom(cublasHandle_t handle, const double* A_d, int atom, int m, int max_k,
+static inline int cuda_qr_add_atom(cublasHandle_t handle, const double* A_d, int atom, int m, int max_k,
                             int* support_h, int* support_mask_h, int* support_len,
                             double* Q_d, double* R_d, double* w_d, double* v_d, int* support_mask_d) {
     int k = *support_len;
@@ -199,7 +200,7 @@ static int cuda_qr_add_atom(cublasHandle_t handle, const double* A_d, int atom, 
     return 1;
 }
 
-static int cuda_qr_final_solve(cublasHandle_t handle, double* Q_d, double* R_d, const double* B_d,
+static inline int cuda_qr_final_solve(cublasHandle_t handle, double* Q_d, double* R_d, const double* B_d,
                                int m, int k, int max_k, int L, double* X_S_d) {
     if (k <= 0) return 0;
     const double alpha = 1.0, beta = 0.0;

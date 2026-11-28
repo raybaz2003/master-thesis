@@ -8,23 +8,23 @@
 #include <cblas.h>
 #include <lapacke.h>
 
-static double* mmv_xcalloc(size_t count) {
+static inline double* mmv_xcalloc(size_t count) {
     double* p = (double*)calloc(count, sizeof(double));
     if (!p) { fprintf(stderr, "double allocation failed\n"); exit(EXIT_FAILURE); }
     return p;
 }
 
-static int* mmv_ixcalloc(size_t count) {
+static inline int* mmv_ixcalloc(size_t count) {
     int* p = (int*)calloc(count, sizeof(int));
     if (!p) { fprintf(stderr, "int allocation failed\n"); exit(EXIT_FAILURE); }
     return p;
 }
 
-static void mmv_compute_atom_norms(const double* A, double* norms_A, int m, int n) {
+static inline void mmv_compute_atom_norms(const double* A, double* norms_A, int m, int n) {
     for (int j = 0; j < n; ++j) norms_A[j] = cblas_dnrm2(m, A + (size_t)j * m, 1);
 }
 
-static double mmv_max_residual_norm(const double* residuals, int m, int num_vectors) {
+static inline double mmv_max_residual_norm(const double* residuals, int m, int num_vectors) {
     double max_norm = 0.0;
     for (int j = 0; j < num_vectors; ++j) {
         double norm = cblas_dnrm2(m, residuals + (size_t)j * m, 1);
@@ -33,20 +33,20 @@ static double mmv_max_residual_norm(const double* residuals, int m, int num_vect
     return max_norm;
 }
 
-static double mmv_max_sqrt_energy(const double* residual_energy, int num_vectors) {
+static inline double mmv_max_sqrt_energy(const double* residual_energy, int num_vectors) {
     double max_e = 0.0;
     for (int j = 0; j < num_vectors; ++j) if (residual_energy[j] > max_e) max_e = residual_energy[j];
     return sqrt(max_e);
 }
 
-static void mmv_clean_solved_residuals(double* residuals, int m, int num_vectors, double epsilon) {
+static inline void mmv_clean_solved_residuals(double* residuals, int m, int num_vectors, double epsilon) {
     for (int j = 0; j < num_vectors; ++j) {
         double norm = cblas_dnrm2(m, residuals + (size_t)j * m, 1);
         if (norm < epsilon) memset(residuals + (size_t)j * m, 0, (size_t)m * sizeof(double));
     }
 }
 
-static void mmv_compute_correlations(double* C, const double* A, const double* norms_A,
+static inline void mmv_compute_correlations(double* C, const double* A, const double* norms_A,
                                      const double* R, int m, int n, int num_vectors,
                                      int absolute_values) {
     cblas_dgemm(CblasColMajor, CblasTrans, CblasNoTrans,
@@ -61,12 +61,12 @@ static void mmv_compute_correlations(double* C, const double* A, const double* n
     }
 }
 
-static void mmv_build_A_S(const double* A, int m, const int* support, int support_len, double* A_S) {
+static inline void mmv_build_A_S(const double* A, int m, const int* support, int support_len, double* A_S) {
     for (int k = 0; k < support_len; ++k)
         memcpy(A_S + (size_t)k * m, A + (size_t)support[k] * m, (size_t)m * sizeof(double));
 }
 
-static int mmv_solve_least_squares(const double* A_S, const double* B,
+static inline int mmv_solve_least_squares(const double* A_S, const double* B,
                                    int m, int support_len, int num_vectors,
                                    double* X_S) {
     if (support_len <= 0) return 0;
@@ -97,7 +97,7 @@ static int mmv_solve_least_squares(const double* A_S, const double* B,
     return (int)info;
 }
 
-static void mmv_update_residuals(const double* A_S, const double* X_S, const double* B,
+static inline void mmv_update_residuals(const double* A_S, const double* X_S, const double* B,
                                  int m, int support_len, int num_vectors,
                                  double* residuals, double epsilon) {
     memcpy(residuals, B, (size_t)m * num_vectors * sizeof(double));
@@ -110,7 +110,7 @@ static void mmv_update_residuals(const double* A_S, const double* X_S, const dou
     mmv_clean_solved_residuals(residuals, m, num_vectors, epsilon);
 }
 
-static int mmv_qr_add_atom(const double* A, int atom, int m, int max_support,
+static inline int mmv_qr_add_atom(const double* A, int atom, int m, int max_support,
                            int* support, int* support_len, int* mask,
                            double* Q, double* R, double* w, double* v) {
     int k = *support_len;
@@ -144,7 +144,7 @@ static int mmv_qr_add_atom(const double* A, int atom, int m, int max_support,
     return 1;
 }
 
-static void mmv_compute_residual_from_Q(const double* Q, int m, int support_len,
+static inline void mmv_compute_residual_from_Q(const double* Q, int m, int support_len,
                                         const double* B, int num_vectors,
                                         double* residuals, double* QtB) {
     memcpy(residuals, B, (size_t)m * num_vectors * sizeof(double));
@@ -158,7 +158,7 @@ static void mmv_compute_residual_from_Q(const double* Q, int m, int support_len,
                 1.0, residuals, m);
 }
 
-static void mmv_update_residual_energy_from_Q(const double* Q, int m, int support_len,
+static inline void mmv_update_residual_energy_from_Q(const double* Q, int m, int support_len,
                                               const double* B, int num_vectors,
                                               double* residual_energy, double* QtB) {
     for (int col = 0; col < num_vectors; ++col) {
@@ -181,7 +181,7 @@ static void mmv_update_residual_energy_from_Q(const double* Q, int m, int suppor
     }
 }
 
-static void mmv_qr_final_solve(const double* Q, const double* R, const double* B,
+static inline void mmv_qr_final_solve(const double* Q, const double* R, const double* B,
                                int m, int support_len, int max_support,
                                int num_vectors, double* X_S) {
     if (support_len <= 0) return;

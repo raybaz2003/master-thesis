@@ -10,12 +10,12 @@ jobs:
     name: C libraries + tests (OpenBLAS / LAPACKE)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install OpenBLAS and LAPACKE
         run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapacke-dev
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -23,7 +23,7 @@ jobs:
         run: pip install -r requirements.txt pytest
 
       - name: Build the C shared libraries
-        run: make cpu
+        run: make cpu CFLAGS="-O3 -std=c11 -fPIC -Wall -Wextra -Werror -fopenmp"
 
       - name: Tests (Python reference + C libraries vs Python)
         run: python -m pytest -v
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: nvidia/cuda:12.4.1-devel-ubuntu22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install make
         run: apt-get update && apt-get install -y --no-install-recommends make

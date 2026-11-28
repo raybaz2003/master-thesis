@@ -1,3 +1,13 @@
+"""
+Pure-Python benchmark of the six MMV variants (OMMP, OMPMMV, OMMPMMV, each with and
+without incremental QR): median time, support recovery and iterations versus sparsity.
+
+Example:
+    python3 benchmarks/OMMP_family_comparison.py --m 256 --n 1024 --max-sparsity 128 \\
+        --num-vectors 16 --submatrix-number 4 --trials 500
+"""
+
+import argparse
 import os
 import sys
 import time
@@ -38,6 +48,7 @@ def compare_ommp_family(
     trials=500,
     eps_0=1e-6,
     submatrix_number=1,
+    results_dir="results",
 ):
     """Benchmark MMV support recovery/time for OMMP-family Python implementations."""
     sparsity_levels = list(range(1, max_sparsity, 2))
@@ -100,7 +111,10 @@ def compare_ommp_family(
 
  
 
-    os.makedirs("results", exist_ok=True)
+    os.makedirs(results_dir, exist_ok=True)
+    time_path = os.path.join(results_dir, f"OMMP_family_time_complexity{max_sparsity}_median.png")
+    recovery_path = os.path.join(results_dir, f"OMMP_family_support_recovery{max_sparsity}.png")
+    iterations_path = os.path.join(results_dir, f"OMMP_family_average_iterations{max_sparsity}.png")
 
     fig1, ax1 = plt.subplots(figsize=(11, 7))
     for name in variant_order:
@@ -111,7 +125,7 @@ def compare_ommp_family(
     ax1.grid(True, alpha=0.3)
     ax1.legend()
     fig1.tight_layout()
-    fig1.savefig("results/OMMP_family_time_complexity128_median.png", dpi=300)
+    fig1.savefig(time_path, dpi=300)
 
     fig2, ax2 = plt.subplots(figsize=(11, 7))
     for name in variant_order:
@@ -122,7 +136,7 @@ def compare_ommp_family(
     ax2.grid(True, alpha=0.3)
     ax2.legend()
     fig2.tight_layout()
-    fig2.savefig("results/OMMP_family_support_recovery128.png", dpi=300)
+    fig2.savefig(recovery_path, dpi=300)
 
     fig3, ax3 = plt.subplots(figsize=(11, 7))
     for name in variant_order:
@@ -133,21 +147,35 @@ def compare_ommp_family(
     ax3.grid(True, alpha=0.3)
     ax3.legend()
     fig3.tight_layout()
-    fig3.savefig("results/OMMP_family_average_iterations128.png", dpi=300)
+    fig3.savefig(iterations_path, dpi=300)
 
     print("Saved:")
-    print("- results/OMMP_family_time_complexity128_median.png")
-    print("- results/OMMP_family_support_recovery128.png")
-    print("- results/OMMP_family_average_iterations128.png")
+    for path in (time_path, recovery_path, iterations_path):
+        print(f"- {path}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--m", type=int, default=256)
+    parser.add_argument("--n", type=int, default=1024)
+    parser.add_argument("--max-sparsity", type=int, default=128)
+    parser.add_argument("--num-vectors", type=int, default=16)
+    parser.add_argument("--trials", type=int, default=500)
+    parser.add_argument("--eps", type=float, default=1e-6)
+    parser.add_argument("--submatrix-number", type=int, default=4)
+    parser.add_argument("--results-dir", default="results")
+    parser.add_argument("--seed", type=int, default=None)
+    args = parser.parse_args()
+
+    if args.seed is not None:
+        np.random.seed(args.seed)
     compare_ommp_family(
-        m=256,
-        n=1024,
-        max_sparsity=128,
-        num_vectors=16,
-        trials=500,
-        eps_0=1e-6,
-        submatrix_number=4,
+        m=args.m,
+        n=args.n,
+        max_sparsity=args.max_sparsity,
+        num_vectors=args.num_vectors,
+        trials=args.trials,
+        eps_0=args.eps,
+        submatrix_number=args.submatrix_number,
+        results_dir=args.results_dir,
     )
