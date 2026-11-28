@@ -63,7 +63,8 @@ void omp_update_A_S_function(double* A, int m, int* support, int iteration, doub
 }
 
 void omp_update_Q_R_function(double* A_S, double* Q, double* R, double* w, double* v, int m, int k, int max_iterations) {
-    // allocate copies on the heap instead of VLAs to avoid stack overflow / corruption
+    // Classical Gram-Schmidt step: w and v are workspaces allocated once by the caller,
+    // R is stored column-major with leading dimension max_iterations (no shifting needed).
     if (k == 0) {
         // Normalise first column and make it first column of Q
         memcpy(Q, A_S, m * sizeof(double));
@@ -74,8 +75,6 @@ void omp_update_Q_R_function(double* A_S, double* Q, double* R, double* w, doubl
         // Set R(0,0)
         R[0] = norm_col;
     } else {
-        //TODO: Allocate w and v once in the main
-        //TODO: Create another R and alternate between them to avoid shifting
         double* phi = A_S + k * m; // k-th column of A_S
         // Compute w = Q^T * phi
         cblas_dgemv(CblasColMajor, CblasTrans, m, k, 1.0, Q, m, phi, 1, 0.0, w, 1);
