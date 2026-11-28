@@ -12,6 +12,10 @@ recovery, and four variants for the **multiple-measurement-vector (MMV)** case, 
 
 and benchmarks them to answer one question: **when is it worth moving OMP to a GPU?**
 
+> I designed and built this project for my Master's thesis. An AI assistant was used only
+> afterwards, in November 2026, to translate it to English, document it, add tests and CI, and
+> fix a few bugs.
+
 **Stack:** C11 · OpenMP · OpenBLAS/LAPACKE · CUDA · cuBLAS/cuSOLVER · Python 3 · NumPy/SciPy · ctypes · matplotlib · pytest · GitHub Actions
 
 ## Key results
